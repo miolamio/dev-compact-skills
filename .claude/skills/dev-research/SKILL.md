@@ -1,0 +1,58 @@
+---
+name: dev-research
+description: Create or update a structured research package under .dev/research for investigations, external sources, reference repos, notes, and evidence.
+argument-hint: [topic]
+---
+
+Create or update a research package for:
+
+$ARGUMENTS
+
+Use this location:
+
+`.dev/research/<YYYYMMDD-topic-slug>/`
+
+Create or update:
+
+- `brief.md`
+- `notes.md`
+- `sources.md`
+- `snippets/`
+- `artifacts/`
+- `repos/`
+
+Research package format:
+
+## brief.md
+
+- Research question
+- Context
+- Constraints
+- Current hypothesis
+- Summary
+- Recommendation
+- Follow-up
+
+## sources.md
+
+For every source, record:
+
+- name
+- URL or repo URL
+- date accessed
+- relevant version / branch / commit if applicable
+- why it matters
+
+## notes.md
+
+Use concise notes with links to evidence.
+
+If cloning external repos for analysis, put them in:
+
+`.dev/research/<topic>/repos/`
+
+or, if reused across multiple investigations:
+
+`.dev/external/repos/`
+
+Never treat `.dev/research` as final team documentation. If the result is durable, recommend promoting it to tracked docs.
