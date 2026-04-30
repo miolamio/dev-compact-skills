@@ -1,5 +1,12 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "DISABLE_AUTO_COMPACT": "1"
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "python3 -c 'import json,sys,subprocess,os; data=sys.stdin.read(); project=json.loads(data).get(\"workspace\",{}).get(\"project_dir\") or os.getcwd(); subprocess.run([\"python3\", os.path.join(project,\".claude/hooks/context-statusline.py\")], input=data, text=True)'"
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -9,6 +16,51 @@
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/ensure-dev-workspace.py\"",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "compact|clear|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/inject-latest-handoff.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/offer-manual-compact.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "auto",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-auto-compact.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "matcher": "manual",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/save-compact-handoff.py\"",
+            "timeout": 10
           }
         ]
       }
