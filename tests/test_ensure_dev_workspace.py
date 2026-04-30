@@ -75,6 +75,19 @@ def test_appends_only_missing_lines(tmp_project: Path, run_hook):
     assert ".development/" in lines, "missing line should be appended"
 
 
+def test_does_not_double_append_when_existing_line_has_trailing_whitespace(
+    tmp_project: Path, run_hook
+):
+    gi = tmp_project / ".gitignore"
+    gi.write_text(".dev/   \n", encoding="utf-8")
+
+    result = run_hook(HOOK, {"cwd": str(tmp_project)}, tmp_project)
+    assert result.returncode == 0, result.stderr
+
+    stripped = [line.strip() for line in gi.read_text(encoding="utf-8").splitlines()]
+    assert stripped.count(".dev/") == 1
+
+
 def test_idempotent_on_second_run(tmp_project: Path, run_hook):
     run_hook(HOOK, {"cwd": str(tmp_project)}, tmp_project)
     first = (tmp_project / ".gitignore").read_text(encoding="utf-8")

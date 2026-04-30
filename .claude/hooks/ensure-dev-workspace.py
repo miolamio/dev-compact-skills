@@ -83,7 +83,7 @@ Promote durable knowledge into tracked docs.
 def patch_gitignore(root: Path) -> None:
     path = root / ".gitignore"
     existing = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
-    existing_lines = existing.splitlines()
+    existing_lines = {line.strip() for line in existing.splitlines()}
     missing = [line for line in GITIGNORE_LINES if line not in existing_lines]
     if not missing:
         return
