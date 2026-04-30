@@ -1,0 +1,15 @@
+# Local development workspace / AI workspace
+.dev/
+.development/
+
+# Common fallback artifact dirs if tools were not redirected into .dev
+playwright-report/
+test-results/
+blob-report/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
