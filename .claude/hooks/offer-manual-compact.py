@@ -56,7 +56,32 @@ def main() -> int:
     if used < threshold:
         return 0
 
-    # Decision emission added in next task.
+    bucket = int(state.get("offer_bucket") or state.get("current_bucket") or 0)
+
+    state["needs_compact_offer"] = False
+    state["last_offered_bucket"] = bucket
+    state["last_offer_at"] = utc_now()
+    write_json(state_path, state)
+
+    reason = f"""
+Context window usage is approximately {used:.0f}%, which crossed the project checkpoint threshold.
+
+Do not run /compact automatically.
+Do not create files automatically unless the user approves.
+
+Ask the user in Russian, briefly, with these options:
+
+Контекст уже примерно {used:.0f}%. Лучше сделать checkpoint перед продолжением.
+
+Варианты:
+1. `/checkpoint` — сохранить summary и continuation prompt в `.dev`, без compact.
+2. `/compact` — вручную compact сейчас; после него hook сохранит compact summary.
+3. `продолжай без compact` — продолжить работу как есть.
+
+Wait for the user's decision.
+""".strip()
+
+    print(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False))
     return 0
 
 
