@@ -48,6 +48,34 @@ def project_root(payload: dict) -> Path:
     ).resolve()
 
 
+GITIGNORE_LINES = [
+    ".dev/",
+    ".development/",
+    "playwright-report/",
+    "test-results/",
+    "blob-report/",
+]
+
+
+def patch_gitignore(root: Path) -> None:
+    path = root / ".gitignore"
+    existing = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+    existing_lines = existing.splitlines()
+    missing = [line for line in GITIGNORE_LINES if line not in existing_lines]
+    if not missing:
+        return
+
+    prefix = ""
+    if existing and not existing.endswith("\n"):
+        prefix = "\n"
+
+    with path.open("a", encoding="utf-8") as f:
+        f.write(prefix)
+        f.write("\n# Local development workspace / AI workspace\n")
+        for line in missing:
+            f.write(f"{line}\n")
+
+
 def main() -> int:
     try:
         payload = json.load(sys.stdin)
@@ -57,6 +85,7 @@ def main() -> int:
     root = project_root(payload)
     for rel in DEV_DIRS:
         (root / rel).mkdir(parents=True, exist_ok=True)
+    patch_gitignore(root)
     return 0
 
 
