@@ -104,5 +104,4 @@ def test_seeds_state_index(tmp_project: Path, run_hook):
     run_hook(HOOK, {"cwd": str(tmp_project)}, tmp_project)
     index = tmp_project / ".dev" / "state" / "index.json"
     assert index.exists()
-    import json as _json
-    assert _json.loads(index.read_text(encoding="utf-8")) == {}
+    assert json.loads(index.read_text(encoding="utf-8")) == {}
