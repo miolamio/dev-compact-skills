@@ -80,6 +80,38 @@ Rules:
     summary_path.write_text(summary_md, encoding="utf-8")
     prompt_path.write_text(continuation_prompt, encoding="utf-8")
 
+    (root / ".dev" / "latest-summary.md").write_text(summary_md, encoding="utf-8")
+    (root / ".dev" / "latest-prompt.md").write_text(continuation_prompt, encoding="utf-8")
+
+    metadata = {
+        "generated_at": now.isoformat(),
+        "trigger": trigger,
+        "session_id": payload.get("session_id"),
+        "summary_path": str(summary_path.relative_to(root)),
+        "prompt_path": str(prompt_path.relative_to(root)),
+        "transcript_path": transcript_path,
+    }
+    (state_dir / "latest-handoff.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    state_path = state_dir / "context-state.json"
+    if state_path.exists():
+        try:
+            cs = json.loads(state_path.read_text(encoding="utf-8"))
+        except Exception:
+            cs = {}
+    else:
+        cs = {}
+    cs.update({
+        "needs_compact_offer": False,
+        "last_offered_bucket": 0,
+        "last_compact_at": now.isoformat(),
+        "last_compact_summary_path": str(summary_path.relative_to(root)),
+    })
+    state_path.write_text(json.dumps(cs, ensure_ascii=False, indent=2), encoding="utf-8")
+
     print(json.dumps({
         "systemMessage": (
             f"Saved compact handoff: "
