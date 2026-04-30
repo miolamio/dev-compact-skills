@@ -80,9 +80,15 @@ def main() -> int:
         "updated_at": utc_now(),
     })
 
+    previous_last_offered = int(state.get("last_offered_bucket") or 0)
+
     if used_float >= THRESHOLD:
-        state["needs_compact_offer"] = True
-        state["offer_bucket"] = bucket
+        if bucket > previous_last_offered:
+            state["needs_compact_offer"] = True
+            state["offer_bucket"] = bucket
+        else:
+            state["needs_compact_offer"] = False
+            state["offer_bucket"] = previous_last_offered
         print(f"⚠ context {used_float:.0f}% — checkpoint suggested")
     else:
         state["needs_compact_offer"] = False
