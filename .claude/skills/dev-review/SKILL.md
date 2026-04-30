@@ -1,0 +1,47 @@
+---
+name: dev-review
+description: Create a local code review log under .dev/reviews with findings, evidence, checklist, and optional patch notes.
+argument-hint: [branch, PR, commit range, or files]
+---
+
+Create a code review package for:
+
+$ARGUMENTS
+
+Use:
+
+`.dev/reviews/<YYYYMMDD-target-slug>/`
+
+Create or update:
+
+- `review.md`
+- `findings.md`
+- `checklist.md`
+- `evidence/`
+- `patches/`
+
+`findings.md` structure:
+
+# Findings
+
+## Critical
+
+## High
+
+## Medium
+
+## Low
+
+## Notes
+
+For each finding include:
+
+- severity
+- file
+- location
+- issue
+- impact
+- recommendation
+- evidence
+
+Keep review notes local unless the user asks to convert them into a PR comment, GitHub review, issue, or tracked document.
