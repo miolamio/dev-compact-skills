@@ -12,6 +12,13 @@ def safe_slug(value: str, max_len: int = 32) -> str:
     return cleaned[:max_len].strip("-") or "session"
 
 
+def write_json_atomic(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(path)
+
+
 def project_root(payload: dict) -> Path:
     return Path(
         os.environ.get("CLAUDE_PROJECT_DIR")
@@ -91,10 +98,7 @@ Rules:
         "prompt_path": str(prompt_path.relative_to(root)),
         "transcript_path": transcript_path,
     }
-    (state_dir / "latest-handoff.json").write_text(
-        json.dumps(metadata, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    write_json_atomic(state_dir / "latest-handoff.json", metadata)
 
     state_path = state_dir / "context-state.json"
     if state_path.exists():
@@ -110,7 +114,7 @@ Rules:
         "last_compact_at": now.isoformat(),
         "last_compact_summary_path": str(summary_path.relative_to(root)),
     })
-    state_path.write_text(json.dumps(cs, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json_atomic(state_path, cs)
 
     print(json.dumps({
         "systemMessage": (
