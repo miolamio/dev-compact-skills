@@ -57,6 +57,29 @@ GITIGNORE_LINES = [
 ]
 
 
+README = """# .dev
+
+Local development workspace.
+
+This directory is intentionally ignored by Git.
+
+Use it for temporary development materials:
+
+- Claude Code handoffs
+- session notes
+- research notes
+- external reference repos
+- code review logs
+- command/test/build logs
+- Playwright screenshots, traces, videos, reports
+- scratch scripts and prototypes
+
+Do not store secrets here.
+Do not treat this directory as source-of-truth.
+Promote durable knowledge into tracked docs.
+"""
+
+
 def patch_gitignore(root: Path) -> None:
     path = root / ".gitignore"
     existing = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
@@ -86,6 +109,14 @@ def main() -> int:
     for rel in DEV_DIRS:
         (root / rel).mkdir(parents=True, exist_ok=True)
     patch_gitignore(root)
+
+    readme = root / ".dev" / "README.md"
+    if not readme.exists():
+        readme.write_text(README, encoding="utf-8")
+
+    index = root / ".dev" / "state" / "index.json"
+    if not index.exists():
+        index.write_text("{}\n", encoding="utf-8")
     return 0
 
 

@@ -81,3 +81,28 @@ def test_idempotent_on_second_run(tmp_project: Path, run_hook):
     run_hook(HOOK, {"cwd": str(tmp_project)}, tmp_project)
     second = (tmp_project / ".gitignore").read_text(encoding="utf-8")
     assert first == second
+
+
+def test_seeds_readme_when_missing(tmp_project: Path, run_hook):
+    run_hook(HOOK, {"cwd": str(tmp_project)}, tmp_project)
+    readme = tmp_project / ".dev" / "README.md"
+    assert readme.exists()
+    text = readme.read_text(encoding="utf-8")
+    assert "Local development workspace" in text
+    assert "ignored by Git" in text
+
+
+def test_does_not_overwrite_existing_readme(tmp_project: Path, run_hook):
+    (tmp_project / ".dev").mkdir()
+    readme = tmp_project / ".dev" / "README.md"
+    readme.write_text("user content\n", encoding="utf-8")
+    run_hook(HOOK, {"cwd": str(tmp_project)}, tmp_project)
+    assert readme.read_text(encoding="utf-8") == "user content\n"
+
+
+def test_seeds_state_index(tmp_project: Path, run_hook):
+    run_hook(HOOK, {"cwd": str(tmp_project)}, tmp_project)
+    index = tmp_project / ".dev" / "state" / "index.json"
+    assert index.exists()
+    import json as _json
+    assert _json.loads(index.read_text(encoding="utf-8")) == {}
