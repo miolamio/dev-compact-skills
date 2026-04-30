@@ -1,5 +1,51 @@
 # dev-compact-skills
 
-A reusable Claude Code bundle: `.claude/skills/dev-*` + `.claude/hooks/*.py` that establish a `.dev/` local workspace standard and replace auto-compact with a user-driven checkpoint flow at ≥75% context.
+A reusable Claude Code bundle that ships:
 
-See `CLAUDE.md` for design invariants and `.dev/req-1.md` / `.dev/req-2.md` for the source spec.
+1. A `.dev/` local workspace standard for handoffs, research, reviews, logs, scratch, and Playwright artifacts.
+2. A semi-automatic compact flow that **disables auto-compact** and offers the user a checkpoint at ≥75% context.
+
+## What's in the bundle
+
+| Path | Purpose |
+|---|---|
+| `.claude/settings.json` | `DISABLE_AUTO_COMPACT=1`, statusLine, hooks for SessionStart/Stop/PreCompact/PostCompact. |
+| `.claude/hooks/ensure-dev-workspace.py` | Idempotently create `.dev/` and patch `.gitignore` on session start. |
+| `.claude/hooks/context-statusline.py` | Track context %, write state, set offer flag at threshold. |
+| `.claude/hooks/offer-manual-compact.py` | Stop hook: ask the user (in Russian) to choose `/checkpoint`, `/compact`, or "продолжай". |
+| `.claude/hooks/block-auto-compact.py` | PreCompact safeguard against auto-compact. |
+| `.claude/hooks/save-compact-handoff.py` | After manual `/compact`, save summary + continuation prompt + state reset. |
+| `.claude/hooks/inject-latest-handoff.py` | After resume/clear/compact, inject latest summary into context. |
+| `.claude/skills/dev-workspace/` | Ambient convention. |
+| `.claude/skills/dev-init/` | `/dev-init` — manual workspace bootstrap. |
+| `.claude/skills/dev-checkpoint/` | `/dev-checkpoint [note]` — save handoff without compact. |
+| `.claude/skills/dev-research/` | `/dev-research [topic]` — research package scaffolder. |
+| `.claude/skills/dev-review/` | `/dev-review [target]` — review log scaffolder. |
+| `.claude/skills/dev-artifact/` | `/dev-artifact [purpose]` — artifact filing rules. |
+| `.claude/skills/dev-clean/` | `/dev-clean [scope]` — safe cleanup with confirmation. |
+
+## Install in another project
+
+```bash
+cp -r .claude /path/to/other/project/
+cd /path/to/other/project
+# next session start will create .dev/ and patch .gitignore automatically
+```
+
+## Develop
+
+```bash
+python3 -m pip install -r requirements-dev.txt
+python3 -m pytest
+```
+
+## Configure thresholds
+
+Environment variables read by `context-statusline.py`:
+
+- `CLAUDE_HANDOFF_THRESHOLD` — percentage at which to offer checkpoint (default `75`).
+- `CLAUDE_HANDOFF_REMIND_STEP` — bucket size for re-offering (default `5`).
+
+## Spec
+
+See `.dev/req-1.md` and `.dev/req-2.md`. When they conflict, req-2 wins.
