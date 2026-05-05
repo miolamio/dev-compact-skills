@@ -15,20 +15,22 @@ def test_full_lifecycle(tmp_project: Path, run_hook):
     assert (tmp_project / ".dev" / "state").is_dir()
     assert ".dev/" in (tmp_project / ".gitignore").read_text(encoding="utf-8").splitlines()
 
-    # 2. statusLine at 78% writes state with offer flag.
+    # 2. statusLine at 27% (soft) writes state with offer flag.
     run_hook(STATUSLINE, {
         "session_id": "s1",
         "workspace": {"project_dir": str(tmp_project)},
-        "context_window": {"used_percentage": 78.0, "remaining_percentage": 22.0},
+        "context_window": {"used_percentage": 27.0, "remaining_percentage": 73.0},
     }, tmp_project)
     state = json.loads((tmp_project / ".dev" / "state" / "context-state.json").read_text())
     assert state["needs_compact_offer"] is True
+    assert state["offer_level"] == "soft"
 
-    # 3. Stop: emits decision block in Russian, marks offer consumed.
+    # 3. Stop: emits soft block decision, marks offer consumed.
     result = run_hook(STOP, {"cwd": str(tmp_project)}, tmp_project)
     out = json.loads(result.stdout)
     assert out["decision"] == "block"
-    assert "Контекст" in out["reason"]
+    assert "checkpoint" in out["reason"].lower()
+    assert "continue without compact" in out["reason"]
 
     # 4. User runs /compact manually. PostCompact hook fires.
     run_hook(SAVE, {

@@ -23,8 +23,8 @@ When the two specs disagree, **req-2 wins** (it explicitly migrates `.developmen
 These are non-negotiable — they motivate the entire architecture:
 
 - **No auto-compact.** Settings must include `"env": { "DISABLE_AUTO_COMPACT": "1" }` and a `PreCompact` hook with `matcher: "auto"` that returns `decision: "block"` as a belt-and-suspenders guard. Manual `/compact` must remain available.
-- **Offer, don't act.** At ≥75% context, the status line writes a flag to `.dev/state/context-state.json`; the `Stop` hook reads that flag and emits `decision: "block"` with a Russian-language prompt asking the user to choose `/checkpoint`, `/compact`, or "продолжай". Never compact mid-tool-loop.
-- **Hysteresis on the offer.** `REMIND_STEP=5` buckets — once offered at bucket N, don't re-offer until bucket N+5. Fields: `last_offered_bucket`, `current_bucket`, `offer_bucket`, `needs_compact_offer`.
+- **Two-tier offer, don't act.** Two thresholds on `used_percentage` (defaults: `CLAUDE_HANDOFF_SOFT_THRESHOLD=25`, `CLAUDE_HANDOFF_HARD_THRESHOLD=30`). At ≥25% the status line writes the flag with `offer_level="soft"` and the `Stop` hook emits `decision:"block"` with three options (`/checkpoint`, `/compact`, `continue without compact`). At ≥30% the level escalates to `"hard"` and the hook emits a stronger English message that omits the `continue without compact` option. Never compact mid-tool-loop. The `used_percentage` is read from the payload's `context_window.used_percentage`, falling back to `100 - remaining_percentage` if absent.
+- **Hysteresis on the offer.** `REMIND_STEP=5` buckets — once offered at bucket N, don't re-offer until bucket N+5. Bucket boundaries (25, 30, 35, …) align with the two thresholds so a soft offer at bucket 25 naturally escalates to hard at bucket 30. State fields: `last_offered_bucket`, `current_bucket`, `offer_bucket`, `offer_level`, `needs_compact_offer`, `soft_threshold`, `hard_threshold`.
 - **`.dev/` is never committed.** The `SessionStart` hook must idempotently append `.dev/`, `.development/`, `playwright-report/`, `test-results/`, `blob-report/` to `.gitignore` if missing.
 - **Repository state is authoritative.** Handoff summaries and continuation prompts in `.dev/handoffs/` are evidence/context, not source of truth. The continuation prompt template explicitly says so.
 - **Skills with side effects use `disable-model-invocation: true`** (e.g., `dev-init`, `dev-checkpoint`, `dev-clean`) so Claude doesn't fire them autonomously. `dev-workspace` is the only ambient skill.
@@ -37,7 +37,7 @@ These are non-negotiable — they motivate the entire architecture:
 ├── hooks/
 │   ├── ensure-dev-workspace.py           # SessionStart: mkdir tree, seed README, patch .gitignore
 │   ├── context-statusline.py             # statusLine: writes .dev/state/context-state.json
-│   ├── offer-manual-compact.py           # Stop: emits decision:"block" once per bucket at >=75%
+│   ├── offer-manual-compact.py           # Stop: emits decision:"block" once per bucket; soft text at >=25%, hard text at >=30%
 │   ├── block-auto-compact.py             # PreCompact matcher:"auto": always block
 │   ├── save-compact-handoff.py           # PostCompact matcher:"manual": writes summary+prompt
 │   └── inject-latest-handoff.py          # SessionStart matcher:"compact|clear|resume": stdout injection
@@ -56,7 +56,7 @@ The `.dev/` tree the `ensure-dev-workspace.py` hook creates is enumerated in `re
 ## Hook I/O contract (easy to get wrong)
 
 - All hooks read JSON from **stdin**. Resolve project root as `os.environ["CLAUDE_PROJECT_DIR"] or payload["cwd"] or os.getcwd()`.
-- The status line command is invoked as a shell command and must print one short line to stdout — its side effect is writing `.dev/state/context-state.json`. Read `payload["context_window"]["used_percentage"]`; if absent, print `context: n/a` and exit 0.
+- The status line command is invoked as a shell command and must print one short line to stdout — its side effect is writing `.dev/state/context-state.json`. Read `payload["context_window"]["used_percentage"]`, falling back to `100 - payload["context_window"]["remaining_percentage"]`; if neither is present, print `context: n/a` and exit 0.
 - `Stop` hook must check `payload.get("stop_hook_active")` and bail early — otherwise it loops.
 - Hook responses use `print(json.dumps({...}))`. To halt Claude: `{"decision": "block", "reason": "..."}`. To inject context (SessionStart): print plain text to stdout, no JSON envelope.
 - JSON writes go through a `tmp` file then `os.replace()` for atomicity — see `write_json` in `req-1.md` §2.
@@ -69,4 +69,4 @@ The `.dev/` tree the `ensure-dev-workspace.py` hook creates is enumerated in `re
 
 - Don't invent build/test tooling. There is no package manager, no test runner, no lint config in this repo and the spec doesn't call for any. The Python hooks are stdlib-only.
 - Don't pre-create `.dev/` subdirectories in this repo — they're created at runtime in *consumer* projects by the `ensure-dev-workspace.py` hook.
-- The user writes in Russian in the spec but the user-facing Russian text is part of the contract (the `offer-manual-compact.py` reason string is shown verbatim) — preserve it character-for-character.
+- User-facing prompts in `offer-manual-compact.py` are in English (two templates: `SOFT_BODY`, `HARD_BODY`) and shown verbatim. The original spec drafted them in Russian; the implemented contract is English.

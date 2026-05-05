@@ -35,6 +35,27 @@ def project_root(payload: dict) -> Path:
     ).resolve()
 
 
+SOFT_BODY = """\
+Context is about {used:.0f}% used (~{remaining:.0f}% remaining).
+Consider checkpointing now so you can resume later with a fresh context.
+
+Options:
+1. `/checkpoint` — save a summary and continuation prompt under `.dev`, no compact.
+2. `/compact` — run a manual compact now; the post-compact hook will save the compact summary.
+3. `continue without compact` — keep working as is."""
+
+
+HARD_BODY = """\
+Context is about {used:.0f}% used — hard-stop threshold reached.
+Do not continue without a checkpoint or compact.
+
+Required options:
+1. `/checkpoint` — save a summary and continuation prompt under `.dev`, no compact.
+2. `/compact` — run a manual compact now; the post-compact hook will save the compact summary.
+
+Do not offer "continue without compact"."""
+
+
 def main() -> int:
     try:
         payload = json.load(sys.stdin)
@@ -52,34 +73,53 @@ def main() -> int:
         return 0
 
     used = float(state.get("used_percentage") or 0)
-    threshold = int(state.get("threshold") or 75)
-    if used < threshold:
+    soft = int(state.get("soft_threshold") or 25)
+    hard = int(state.get("hard_threshold") or 30)
+
+    level = state.get("offer_level")
+    if level not in ("soft", "hard"):
+        if used >= hard:
+            level = "hard"
+        elif used >= soft:
+            level = "soft"
+        else:
+            return 0
+
+    if level == "hard" and used < hard:
+        level = "soft"
+    if level == "soft" and used < soft:
         return 0
 
     bucket = int(state.get("offer_bucket") or state.get("current_bucket") or 0)
 
     state["needs_compact_offer"] = False
+    state["offer_level"] = None
     state["last_offered_bucket"] = bucket
     state["last_offer_at"] = utc_now()
     write_json(state_path, state)
 
-    reason = f"""
-Context window usage is approximately {used:.0f}%, which crossed the project checkpoint threshold.
+    raw_remaining = state.get("remaining_percentage")
+    try:
+        remaining = float(raw_remaining) if raw_remaining is not None else 100.0 - used
+    except (TypeError, ValueError):
+        remaining = 100.0 - used
+    if remaining < 0:
+        remaining = 0.0
 
-Do not run /compact automatically.
-Do not create files automatically unless the user approves.
+    body = (
+        HARD_BODY.format(used=used)
+        if level == "hard"
+        else SOFT_BODY.format(used=used, remaining=remaining)
+    )
 
-Ask the user in Russian, briefly, with these options:
-
-Контекст уже примерно {used:.0f}%. Лучше сделать checkpoint перед продолжением.
-
-Варианты:
-1. `/checkpoint` — сохранить summary и continuation prompt в `.dev`, без compact.
-2. `/compact` — вручную compact сейчас; после него hook сохранит compact summary.
-3. `продолжай без compact` — продолжить работу как есть.
-
-Wait for the user's decision.
-""".strip()
+    reason = (
+        f"Context window usage is approximately {used:.0f}%, which crossed the project checkpoint threshold.\n\n"
+        "Do not run /compact automatically.\n"
+        "Do not create files automatically unless the user approves.\n\n"
+        "Ask the user, briefly, with these options:\n\n"
+        f"{body}\n\n"
+        "Wait for the user's decision."
+    )
 
     print(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False))
     return 0

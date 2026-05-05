@@ -5,26 +5,35 @@ from pathlib import Path
 HOOK = ".claude/hooks/context-statusline.py"
 
 
-def _payload(used: float | None, project_dir: Path) -> dict:
+def _payload(used: float | None, project_dir: Path, remaining: float | None = None) -> dict:
     body = {
         "session_id": "sess-1",
         "transcript_path": "/tmp/t.jsonl",
         "workspace": {"project_dir": str(project_dir)},
         "cwd": str(project_dir),
     }
+    cw: dict = {}
     if used is not None:
-        body["context_window"] = {"used_percentage": used, "remaining_percentage": 100 - used}
+        cw["used_percentage"] = used
+        cw["remaining_percentage"] = 100 - used if remaining is None else remaining
+    elif remaining is not None:
+        cw["remaining_percentage"] = remaining
+    if cw:
+        body["context_window"] = cw
     return body
 
 
-def test_writes_state_below_threshold(tmp_project: Path, run_hook):
+def test_writes_state_below_soft(tmp_project: Path, run_hook):
     (tmp_project / ".dev" / "state").mkdir(parents=True)
-    result = run_hook(HOOK, _payload(40.0, tmp_project), tmp_project)
+    result = run_hook(HOOK, _payload(20.0, tmp_project), tmp_project)
     assert result.returncode == 0, result.stderr
-    assert "40" in result.stdout
+    assert "20" in result.stdout
     state = json.loads((tmp_project / ".dev" / "state" / "context-state.json").read_text())
-    assert state["used_percentage"] == 40.0
+    assert state["used_percentage"] == 20.0
     assert state["needs_compact_offer"] is False
+    assert state["offer_level"] is None
+    assert state["soft_threshold"] == 25
+    assert state["hard_threshold"] == 30
 
 
 def test_no_context_window_in_payload(tmp_project: Path, run_hook):
@@ -34,44 +43,80 @@ def test_no_context_window_in_payload(tmp_project: Path, run_hook):
     assert "n/a" in result.stdout
 
 
-def test_first_crossing_sets_offer(tmp_project: Path, run_hook):
+def test_remaining_only_payload_falls_back(tmp_project: Path, run_hook):
     (tmp_project / ".dev" / "state").mkdir(parents=True)
-    run_hook(HOOK, _payload(76.0, tmp_project), tmp_project)
+    payload = _payload(None, tmp_project, remaining=72.0)
+    result = run_hook(HOOK, payload, tmp_project)
+    assert result.returncode == 0
+    state = json.loads((tmp_project / ".dev" / "state" / "context-state.json").read_text())
+    assert state["used_percentage"] == 28.0
+    assert state["offer_level"] == "soft"
+
+
+def test_first_crossing_soft_sets_offer(tmp_project: Path, run_hook):
+    (tmp_project / ".dev" / "state").mkdir(parents=True)
+    result = run_hook(HOOK, _payload(26.0, tmp_project), tmp_project)
     state = json.loads((tmp_project / ".dev" / "state" / "context-state.json").read_text())
     assert state["needs_compact_offer"] is True
-    assert state["offer_bucket"] == 75
+    assert state["offer_level"] == "soft"
+    assert state["offer_bucket"] == 25
+    assert "checkpoint suggested" in result.stdout
+
+
+def test_first_crossing_hard_sets_offer(tmp_project: Path, run_hook):
+    (tmp_project / ".dev" / "state").mkdir(parents=True)
+    result = run_hook(HOOK, _payload(31.0, tmp_project), tmp_project)
+    state = json.loads((tmp_project / ".dev" / "state" / "context-state.json").read_text())
+    assert state["needs_compact_offer"] is True
+    assert state["offer_level"] == "hard"
+    assert state["offer_bucket"] == 30
+    assert "checkpoint required" in result.stdout
 
 
 def test_does_not_re_offer_same_bucket(tmp_project: Path, run_hook):
     (tmp_project / ".dev" / "state").mkdir(parents=True)
     state_path = tmp_project / ".dev" / "state" / "context-state.json"
 
-    # First sample at 76% triggers an offer.
-    run_hook(HOOK, _payload(76.0, tmp_project), tmp_project)
-    # Stop hook would set last_offered_bucket = 75 after firing. Simulate that.
+    run_hook(HOOK, _payload(26.0, tmp_project), tmp_project)
     state = json.loads(state_path.read_text())
-    state["last_offered_bucket"] = 75
+    state["last_offered_bucket"] = 25
     state["needs_compact_offer"] = False
     state_path.write_text(json.dumps(state), encoding="utf-8")
 
-    # Second statusLine sample still in 75-bucket — must NOT re-set the flag.
-    run_hook(HOOK, _payload(78.0, tmp_project), tmp_project)
+    run_hook(HOOK, _payload(28.0, tmp_project), tmp_project)
     state = json.loads(state_path.read_text())
     assert state["needs_compact_offer"] is False, "must not re-offer in same bucket"
 
 
-def test_re_offers_after_bucket_step(tmp_project: Path, run_hook):
+def test_escalates_soft_to_hard_in_next_bucket(tmp_project: Path, run_hook):
     (tmp_project / ".dev" / "state").mkdir(parents=True)
     state_path = tmp_project / ".dev" / "state" / "context-state.json"
 
-    run_hook(HOOK, _payload(76.0, tmp_project), tmp_project)
+    run_hook(HOOK, _payload(26.0, tmp_project), tmp_project)
     state = json.loads(state_path.read_text())
-    state["last_offered_bucket"] = 75
+    state["last_offered_bucket"] = 25
     state["needs_compact_offer"] = False
     state_path.write_text(json.dumps(state), encoding="utf-8")
 
-    # Crosses into 80-bucket — must offer again.
-    run_hook(HOOK, _payload(81.0, tmp_project), tmp_project)
+    run_hook(HOOK, _payload(31.0, tmp_project), tmp_project)
     state = json.loads(state_path.read_text())
     assert state["needs_compact_offer"] is True
-    assert state["offer_bucket"] == 80
+    assert state["offer_level"] == "hard"
+    assert state["offer_bucket"] == 30
+
+
+def test_re_offers_in_subsequent_hard_bucket(tmp_project: Path, run_hook):
+    (tmp_project / ".dev" / "state").mkdir(parents=True)
+    state_path = tmp_project / ".dev" / "state" / "context-state.json"
+
+    run_hook(HOOK, _payload(31.0, tmp_project), tmp_project)
+    state = json.loads(state_path.read_text())
+    state["last_offered_bucket"] = 30
+    state["needs_compact_offer"] = False
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+
+    run_hook(HOOK, _payload(36.0, tmp_project), tmp_project)
+    state = json.loads(state_path.read_text())
+    assert state["needs_compact_offer"] is True
+    assert state["offer_level"] == "hard"
+    assert state["offer_bucket"] == 35

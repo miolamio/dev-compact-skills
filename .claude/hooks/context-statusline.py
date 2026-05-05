@@ -7,7 +7,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
-THRESHOLD = int(os.environ.get("CLAUDE_HANDOFF_THRESHOLD", "75"))
+SOFT_THRESHOLD = int(os.environ.get("CLAUDE_HANDOFF_SOFT_THRESHOLD", "25"))
+HARD_THRESHOLD = int(os.environ.get("CLAUDE_HANDOFF_HARD_THRESHOLD", "30"))
 REMIND_STEP = int(os.environ.get("CLAUDE_HANDOFF_REMIND_STEP", "5"))
 
 
@@ -40,6 +41,22 @@ def project_root(payload: dict) -> Path:
     ).resolve()
 
 
+def coerce_used(cw: dict) -> float | None:
+    raw_used = cw.get("used_percentage")
+    if raw_used is not None:
+        try:
+            return float(raw_used)
+        except (TypeError, ValueError):
+            pass
+    raw_remaining = cw.get("remaining_percentage")
+    if raw_remaining is not None:
+        try:
+            return 100.0 - float(raw_remaining)
+        except (TypeError, ValueError):
+            pass
+    return None
+
+
 def main() -> int:
     raw = sys.stdin.read()
     try:
@@ -53,48 +70,57 @@ def main() -> int:
     state = read_json(state_path)
 
     cw = payload.get("context_window") or {}
-    used = cw.get("used_percentage")
+    used = coerce_used(cw)
     remaining = cw.get("remaining_percentage")
 
     if used is None:
         print("context: n/a")
         return 0
 
-    try:
-        used_float = float(used)
-    except Exception:
-        print("context: n/a")
-        return 0
+    bucket = int(used // REMIND_STEP) * REMIND_STEP
 
-    bucket = int(used_float // REMIND_STEP) * REMIND_STEP
+    if used >= HARD_THRESHOLD:
+        level = "hard"
+    elif used >= SOFT_THRESHOLD:
+        level = "soft"
+    else:
+        level = None
 
     state.update({
         "session_id": payload.get("session_id"),
         "transcript_path": payload.get("transcript_path"),
         "project_dir": str(root),
-        "threshold": THRESHOLD,
+        "soft_threshold": SOFT_THRESHOLD,
+        "hard_threshold": HARD_THRESHOLD,
         "remind_step": REMIND_STEP,
-        "used_percentage": used_float,
+        "used_percentage": used,
         "remaining_percentage": remaining,
         "current_bucket": bucket,
         "updated_at": utc_now(),
     })
+    state.pop("threshold", None)
 
     previous_last_offered = int(state.get("last_offered_bucket") or 0)
 
-    if used_float >= THRESHOLD:
+    if level is not None:
         if bucket > previous_last_offered:
             state["needs_compact_offer"] = True
+            state["offer_level"] = level
             state["offer_bucket"] = bucket
         else:
             state["needs_compact_offer"] = False
+            state["offer_level"] = None
             state["offer_bucket"] = previous_last_offered
-        print(f"⚠ context {used_float:.0f}% — checkpoint suggested")
+        if level == "hard":
+            print(f"⛔ context {used:.0f}% — checkpoint required")
+        else:
+            print(f"⚠ context {used:.0f}% — checkpoint suggested")
     else:
         state["needs_compact_offer"] = False
+        state["offer_level"] = None
         state["offer_bucket"] = None
         state["last_offered_bucket"] = 0
-        print(f"context {used_float:.0f}%")
+        print(f"context {used:.0f}%")
 
     write_json(state_path, state)
     return 0
