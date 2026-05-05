@@ -27,7 +27,8 @@ def test_writes_state_below_soft(tmp_project: Path, run_hook):
     (tmp_project / ".dev" / "state").mkdir(parents=True)
     result = run_hook(HOOK, _payload(20.0, tmp_project), tmp_project)
     assert result.returncode == 0, result.stderr
-    assert "20" in result.stdout
+    assert "80%" in result.stdout
+    assert "checkpoint" not in result.stdout
     state = json.loads((tmp_project / ".dev" / "state" / "context-state.json").read_text())
     assert state["used_percentage"] == 20.0
     assert state["needs_compact_offer"] is False
