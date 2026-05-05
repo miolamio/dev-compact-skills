@@ -5,7 +5,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "python3 -c 'import json,sys,subprocess,os; data=sys.stdin.read(); project=json.loads(data).get(\"workspace\",{}).get(\"project_dir\") or os.getcwd(); subprocess.run([\"python3\", os.path.join(project,\".claude/hooks/context-statusline.py\")], input=data, text=True)'"
+    "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/context-statusline.py\""
   },
   "hooks": {
     "SessionStart": [
