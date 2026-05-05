@@ -43,9 +43,10 @@ python3 -m pytest
 
 Environment variables read by `context-statusline.py`:
 
-- `CLAUDE_HANDOFF_THRESHOLD` — percentage at which to offer checkpoint (default `75`).
+- `CLAUDE_HANDOFF_SOFT_THRESHOLD` — used-percentage at which to offer a checkpoint with three options including `continue without compact` (default `25`).
+- `CLAUDE_HANDOFF_HARD_THRESHOLD` — used-percentage at which the offer omits the skip option (default `30`).
 - `CLAUDE_HANDOFF_REMIND_STEP` — bucket size for re-offering (default `5`).
 
 ## Spec
 
-See `.dev/req-1.md` and `.dev/req-2.md`. When they conflict, req-2 wins.
+See `docs/spec/req-1.md` and `docs/spec/req-2.md`. When they conflict, req-2 wins.

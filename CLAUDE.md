@@ -9,12 +9,12 @@ This is a **design-and-build repo for a reusable Claude Code "dev workspace" sta
 1. A `.dev/` local workspace convention (gitignored, never source-of-truth).
 2. A user-driven checkpoint/compact flow that **replaces** auto-compact.
 
-Note: the spec is in `.dev/req-1.md` and `.dev/req-2.md`. The actual `.claude/skills/` and `.claude/hooks/` directories described in those specs are **not yet implemented** in this repo — building them is the project work. Read the spec before making changes.
+Note: the spec is in `docs/spec/req-1.md` and `docs/spec/req-2.md`. The actual `.claude/skills/` and `.claude/hooks/` directories described in those specs are **not yet implemented** in this repo — building them is the project work. Read the spec before making changes.
 
 ## Spec sources (authoritative)
 
-- `.dev/req-1.md` — context-threshold + manual compact flow (settings, all 5 hook scripts, `/checkpoint` command).
-- `.dev/req-2.md` — supersedes req-1's `.development/` paths with `.dev/` and expands into 7 skills (`dev-workspace`, `dev-init`, `dev-checkpoint`, `dev-research`, `dev-review`, `dev-artifact`, `dev-clean`) plus a `SessionStart` ensure-dev-workspace hook.
+- `docs/spec/req-1.md` — context-threshold + manual compact flow (settings, all 5 hook scripts, `/checkpoint` command).
+- `docs/spec/req-2.md` — supersedes req-1's `.development/` paths with `.dev/` and expands into 7 skills (`dev-workspace`, `dev-init`, `dev-checkpoint`, `dev-research`, `dev-review`, `dev-artifact`, `dev-clean`) plus a `SessionStart` ensure-dev-workspace hook.
 
 When the two specs disagree, **req-2 wins** (it explicitly migrates `.development/` → `.dev/` and `.development/summaries|prompts` → `.dev/handoffs/summaries|prompts`).
 
