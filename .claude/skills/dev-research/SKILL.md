@@ -1,6 +1,6 @@
 ---
 name: dev-research
-description: Create or update a structured research package under .dev/research for investigations, external sources, reference repos, notes, and evidence.
+description: Use when the user wants to investigate a topic, gather external sources, capture notes, or document evidence — produces a structured research package under `.dev/research/<topic>/`.
 argument-hint: [topic]
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: dev-workspace
-description: Use the local .dev workspace for temporary development materials, research notes, code review logs, Playwright artifacts, screenshots, logs, external reference repos, scratch scripts, and Claude handoffs.
+description: Use when the user needs a place for temporary development materials — research notes, code review logs, Playwright artifacts, screenshots, logs, external reference repos, scratch scripts, or Claude handoffs. Routes everything to the local `.dev/` workspace, which is gitignored and never source-of-truth.
 ---
 
 # .dev workspace convention

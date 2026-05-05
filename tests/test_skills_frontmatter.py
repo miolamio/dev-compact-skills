@@ -35,3 +35,6 @@ def test_skill_frontmatter(skill_dir: Path):
     if skill_dir.name in DISABLED_INVOCATION:
         assert fm.get("disable-model-invocation") == "true", \
             f"{skill_dir.name} must set disable-model-invocation: true"
+    else:
+        assert fm.get("disable-model-invocation") in (None, "false"), \
+            f"ambient skill {skill_dir.name} must NOT set disable-model-invocation"

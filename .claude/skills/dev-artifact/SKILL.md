@@ -1,6 +1,6 @@
 ---
 name: dev-artifact
-description: Store temporary screenshots, Playwright traces, videos, reports, profiles, coverage, and command logs under .dev/artifacts or .dev/logs.
+description: Use when the user produces or wants to file away an ephemeral artifact — screenshots, Playwright traces/videos, reports, profiles, coverage, or command logs. Routes the file under `.dev/artifacts/` or `.dev/logs/` instead of polluting the source tree.
 argument-hint: [artifact purpose]
 ---
 

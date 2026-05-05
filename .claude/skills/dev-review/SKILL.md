@@ -1,6 +1,6 @@
 ---
 name: dev-review
-description: Create a local code review log under .dev/reviews with findings, evidence, checklist, and optional patch notes.
+description: Use when the user wants to record a code review locally — for a branch, PR, commit range, or file set. Produces a structured review package under `.dev/reviews/` with findings, evidence, checklist, and optional patch notes.
 argument-hint: [branch, PR, commit range, or files]
 ---
 
