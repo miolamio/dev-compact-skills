@@ -4,7 +4,7 @@ import sys
 import threading
 from pathlib import Path
 
-REPO = Path("/Users/codegeek/src/dev-compact-skills").resolve()
+REPO = Path(__file__).resolve().parent.parent
 HOOK = REPO / ".claude/hooks/context-statusline.py"
 
 

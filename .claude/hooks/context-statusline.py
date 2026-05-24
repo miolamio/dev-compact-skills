@@ -9,9 +9,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
-SOFT_THRESHOLD = int(os.environ.get("CLAUDE_HANDOFF_SOFT_THRESHOLD", "25"))
-HARD_THRESHOLD = int(os.environ.get("CLAUDE_HANDOFF_HARD_THRESHOLD", "30"))
-REMIND_STEP = int(os.environ.get("CLAUDE_HANDOFF_REMIND_STEP", "5"))
+def _env_int(name: str, default: int, *, minimum: int | None = None, maximum: int | None = None) -> int:
+    raw = os.environ.get(name)
+    if raw is None or raw == "":
+        return default
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return default
+    if minimum is not None and value < minimum:
+        return default
+    if maximum is not None and value > maximum:
+        return default
+    return value
+
+
+SOFT_THRESHOLD = _env_int("CLAUDE_HANDOFF_SOFT_THRESHOLD", 25, minimum=0, maximum=100)
+HARD_THRESHOLD = _env_int("CLAUDE_HANDOFF_HARD_THRESHOLD", 30, minimum=0, maximum=100)
+REMIND_STEP = _env_int("CLAUDE_HANDOFF_REMIND_STEP", 5, minimum=1)
+if SOFT_THRESHOLD >= HARD_THRESHOLD:
+    SOFT_THRESHOLD, HARD_THRESHOLD = 25, 30
 
 C_RESET = "\033[0m"
 C_DIM = "\033[2m"

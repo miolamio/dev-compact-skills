@@ -59,10 +59,10 @@ def test_emits_soft_block(tmp_project: Path, run_hook):
     reason = out["reason"]
     assert "27% used" in reason
     assert "73% remaining" in reason
-    assert "/checkpoint" in reason
+    assert "/dev-checkpoint" in reason
     assert "/compact" in reason
     assert "continue without compact" in reason
-    assert "hard-stop" not in reason
+    assert "hard threshold" not in reason
 
 
 def test_emits_hard_block(tmp_project: Path, run_hook):
@@ -74,8 +74,8 @@ def test_emits_hard_block(tmp_project: Path, run_hook):
     assert out["decision"] == "block"
     reason = out["reason"]
     assert "32% used" in reason
-    assert "hard-stop threshold reached" in reason
-    assert "/checkpoint" in reason
+    assert "hard threshold reached" in reason
+    assert "/dev-checkpoint" in reason
     assert "/compact" in reason
     assert 'Do not offer "continue without compact"' in reason
 

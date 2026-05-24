@@ -49,18 +49,18 @@ Context is about {used:.0f}% used (~{remaining:.0f}% remaining).
 Consider checkpointing now so you can resume later with a fresh context.
 
 Options:
-1. `/checkpoint` — save a summary and continuation prompt under `.dev`, no compact.
+1. `/dev-checkpoint` — save a summary and continuation prompt under `.dev`, no compact.
 2. `/compact` — run a manual compact now; the post-compact hook will save the compact summary.
 3. `continue without compact` — keep working as is."""
 
 
 HARD_BODY = """\
-Context is about {used:.0f}% used — hard-stop threshold reached.
-Do not continue without a checkpoint or compact.
+Context is about {used:.0f}% used — hard threshold reached.
+Strongly recommend a checkpoint or compact before continuing further.
 
-Required options:
-1. `/checkpoint` — save a summary and continuation prompt under `.dev`, no compact.
-2. `/compact` — run a manual compact now; the post-compact hook will save the compact summary.
+Recommended options:
+1. `/dev-checkpoint` — save a summary and continuation prompt under `.dev` (preserves work; does not free context).
+2. `/compact` — run a manual compact now; the post-compact hook will save the compact summary and free context.
 
 Do not offer "continue without compact"."""
 

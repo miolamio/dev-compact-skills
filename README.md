@@ -3,7 +3,7 @@
 A reusable Claude Code bundle that ships:
 
 1. A `.dev/` local workspace standard for handoffs, research, reviews, logs, scratch, and Playwright artifacts.
-2. A semi-automatic compact flow that **disables auto-compact** and offers the user a checkpoint at ≥75% context.
+2. A semi-automatic compact flow that **disables auto-compact** and offers the user a checkpoint at a configurable threshold (defaults: soft at 25%, hard at 30%).
 
 ## What's in the bundle
 
@@ -12,7 +12,7 @@ A reusable Claude Code bundle that ships:
 | `.claude/settings.json` | `DISABLE_AUTO_COMPACT=1`, statusLine, hooks for SessionStart/Stop/PreCompact/PostCompact. |
 | `.claude/hooks/ensure-dev-workspace.py` | Idempotently create `.dev/` and patch `.gitignore` on session start. |
 | `.claude/hooks/context-statusline.py` | Track context %, write state, set offer flag at threshold. |
-| `.claude/hooks/offer-manual-compact.py` | Stop hook: ask the user (in Russian) to choose `/checkpoint`, `/compact`, or "продолжай". |
+| `.claude/hooks/offer-manual-compact.py` | Stop hook: ask the user to choose `/dev-checkpoint`, `/compact`, or `continue without compact` (English; the hard-threshold variant omits the skip option). |
 | `.claude/hooks/block-auto-compact.py` | PreCompact safeguard against auto-compact. |
 | `.claude/hooks/save-compact-handoff.py` | After manual `/compact`, save summary + continuation prompt + state reset. |
 | `.claude/hooks/inject-latest-handoff.py` | After resume/clear/compact, inject latest summary into context. |
@@ -35,7 +35,7 @@ cd /path/to/other/project
 ## Develop
 
 ```bash
-python3 -m pip install -r requirements-dev.txt
+python3 -m pip install pytest
 python3 -m pytest
 ```
 
@@ -47,6 +47,6 @@ Environment variables read by `context-statusline.py`:
 - `CLAUDE_HANDOFF_HARD_THRESHOLD` — used-percentage at which the offer omits the skip option (default `30`).
 - `CLAUDE_HANDOFF_REMIND_STEP` — bucket size for re-offering (default `5`).
 
-## Spec
+## Source of truth
 
-See `docs/spec/req-1.md` and `docs/spec/req-2.md`. When they conflict, req-2 wins.
+The bundle itself — `.claude/settings.json`, `.claude/hooks/*.py`, `.claude/skills/*/SKILL.md` — is the spec. The hook constants `DEV_DIRS` and `GITIGNORE_LINES` in `ensure-dev-workspace.py` are canonical. Original design notes live locally in `.dev/docs/spec/` and are not committed.

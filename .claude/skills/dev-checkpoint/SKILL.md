@@ -11,13 +11,14 @@ Do not run `/compact`.
 Do not clear the session.
 Do not continue implementation after writing the checkpoint unless the user asks.
 
-Write:
+Write, using a UTC timestamp formatted as `YYYYMMDD-HHMMSS`:
 
 - `.dev/handoffs/summaries/<UTC timestamp>-manual-checkpoint.md`
 - `.dev/handoffs/prompts/<UTC timestamp>-manual-checkpoint.md`
-- `.dev/state/latest-handoff.json`
+- `.dev/state/latest-handoff.json` — JSON with `generated_at`, `trigger: "manual-checkpoint"`, `summary_path`, `prompt_path`.
 
-Also update:
+Also update the pointer files at the `.dev/` root so the `SessionStart`
+injector can pick them up on the next session:
 
 - `.dev/latest-summary.md`
 - `.dev/latest-prompt.md`

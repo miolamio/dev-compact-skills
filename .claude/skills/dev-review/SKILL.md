@@ -8,7 +8,7 @@ Create a code review package for:
 
 $ARGUMENTS
 
-Use:
+Use this location, with a UTC date:
 
 `.dev/reviews/<YYYYMMDD-target-slug>/`
 
@@ -19,6 +19,24 @@ Create or update:
 - `checklist.md`
 - `evidence/`
 - `patches/`
+
+`review.md` structure:
+
+# Code Review
+
+## Scope
+
+## Summary
+
+## Files reviewed
+
+## Main concerns
+
+## Detailed findings
+
+## Evidence
+
+## Recommendation
 
 `findings.md` structure:
 
@@ -33,6 +51,8 @@ Create or update:
 ## Low
 
 ## Notes
+
+## Suggested follow-up
 
 For each finding include:
 

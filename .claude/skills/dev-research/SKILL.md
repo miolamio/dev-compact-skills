@@ -8,7 +8,7 @@ Create or update a research package for:
 
 $ARGUMENTS
 
-Use this location:
+Use this location, with a UTC date:
 
 `.dev/research/<YYYYMMDD-topic-slug>/`
 
@@ -42,6 +42,18 @@ For every source, record:
 - date accessed
 - relevant version / branch / commit if applicable
 - why it matters
+
+For external repos specifically, use a `## Repos` section with one entry per repo:
+
+```md
+## Repos
+
+- name: <name>
+- url: <git URL>
+- branch: <branch>
+- commit: <pinned commit SHA>
+- purpose: <why it matters for this investigation>
+```
 
 ## notes.md
 

@@ -1,62 +1,35 @@
 ---
 name: dev-init
-description: Initialize the local .dev workspace, create standard directories, and ensure .dev is ignored by Git.
+description: Manually initialize the local .dev workspace, create standard directories, and ensure .dev is ignored by Git. Use only when the SessionStart hook is unavailable or the workspace needs an explicit re-bootstrap.
 disable-model-invocation: true
 ---
 
 Initialize `.dev` for this repository.
 
+The `SessionStart` hook `ensure-dev-workspace.py` performs the same work
+automatically on every session start. This skill is the manual, idempotent
+equivalent — use it when you need to re-create the workspace explicitly,
+or when running outside a hook-enabled context.
+
 Do the following:
 
-1. Create the standard `.dev` directory tree:
+1. Run the idempotent bootstrap directly from the repo root:
 
-- `.dev/state`
-- `.dev/handoffs/summaries`
-- `.dev/handoffs/prompts`
-- `.dev/sessions`
-- `.dev/research`
-- `.dev/external/repos`
-- `.dev/external/docs`
-- `.dev/external/datasets`
-- `.dev/reviews`
-- `.dev/logs/claude`
-- `.dev/logs/commands`
-- `.dev/logs/tests`
-- `.dev/logs/build`
-- `.dev/logs/server`
-- `.dev/logs/hooks`
-- `.dev/logs/code-review`
-- `.dev/artifacts/screenshots`
-- `.dev/artifacts/playwright/screenshots`
-- `.dev/artifacts/playwright/traces`
-- `.dev/artifacts/playwright/videos`
-- `.dev/artifacts/playwright/test-results`
-- `.dev/artifacts/playwright/html-report`
-- `.dev/artifacts/coverage`
-- `.dev/artifacts/profiles`
-- `.dev/artifacts/reports`
-- `.dev/scratch/scripts`
-- `.dev/scratch/prototypes`
-- `.dev/scratch/patches`
-- `.dev/scratch/tmp`
-- `.dev/archive`
+   ```bash
+   echo '{}' | python3 "${CLAUDE_PROJECT_DIR:-$PWD}/.claude/hooks/ensure-dev-workspace.py"
+   ```
 
-2. Ensure `.gitignore` contains:
+   That hook is the single source of truth for the `.dev` directory tree,
+   the `.gitignore` lines, `.dev/README.md`, and `.dev/state/index.json` —
+   see its `DEV_DIRS` and `GITIGNORE_LINES` constants. Do not duplicate
+   the directory list here.
 
-```gitignore
-.dev/
-.development/
-playwright-report/
-test-results/
-blob-report/
-```
+2. After the hook runs, verify by listing `.dev/` and checking that
+   `.gitignore` contains `.dev/`, `.development/`, `playwright-report/`,
+   `test-results/`, `blob-report/`.
 
-3. Create `.dev/README.md` explaining that `.dev` is local, ignored, temporary, and not source-of-truth.
+3. Report only:
 
-4. Create `.dev/state/index.json` if missing.
-
-5. Report only:
-
-- directories created;
-- `.gitignore` status;
-- next recommended command.
+   - which directories were created (if any);
+   - whether `.gitignore` was patched;
+   - the next recommended command.

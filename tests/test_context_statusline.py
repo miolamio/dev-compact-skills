@@ -121,3 +121,32 @@ def test_re_offers_in_subsequent_hard_bucket(tmp_project: Path, run_hook):
     assert state["needs_compact_offer"] is True
     assert state["offer_level"] == "hard"
     assert state["offer_bucket"] == 35
+
+
+def test_garbage_env_thresholds_fall_back_to_defaults(tmp_project: Path, run_hook):
+    (tmp_project / ".dev" / "state").mkdir(parents=True)
+    bad_env = {
+        "CLAUDE_HANDOFF_SOFT_THRESHOLD": "abc",
+        "CLAUDE_HANDOFF_HARD_THRESHOLD": "",
+        "CLAUDE_HANDOFF_REMIND_STEP": "0",
+    }
+    result = run_hook(HOOK, _payload(26.0, tmp_project), tmp_project, extra_env=bad_env)
+    assert result.returncode == 0, result.stderr
+    state = json.loads((tmp_project / ".dev" / "state" / "context-state.json").read_text())
+    assert state["soft_threshold"] == 25
+    assert state["hard_threshold"] == 30
+    assert state["remind_step"] == 5
+    assert state["offer_level"] == "soft"
+
+
+def test_inverted_env_thresholds_fall_back_to_defaults(tmp_project: Path, run_hook):
+    (tmp_project / ".dev" / "state").mkdir(parents=True)
+    bad_env = {
+        "CLAUDE_HANDOFF_SOFT_THRESHOLD": "40",
+        "CLAUDE_HANDOFF_HARD_THRESHOLD": "20",
+    }
+    result = run_hook(HOOK, _payload(26.0, tmp_project), tmp_project, extra_env=bad_env)
+    assert result.returncode == 0, result.stderr
+    state = json.loads((tmp_project / ".dev" / "state" / "context-state.json").read_text())
+    assert state["soft_threshold"] == 25
+    assert state["hard_threshold"] == 30

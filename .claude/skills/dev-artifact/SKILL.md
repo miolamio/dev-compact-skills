@@ -24,7 +24,7 @@ Use these locations:
 - Build logs: `.dev/logs/build/`
 - Server logs: `.dev/logs/server/`
 
-Use timestamped filenames:
+Use timestamped filenames in UTC:
 
 `<YYYYMMDD-HHMMSS>-<slug>.<ext>`
 

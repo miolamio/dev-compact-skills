@@ -8,7 +8,7 @@ def main() -> int:
         "decision": "block",
         "reason": (
             "Auto-compact is disabled by project policy. "
-            "Ask the user whether to run /checkpoint or manual /compact instead."
+            "Ask the user whether to run /dev-checkpoint or manual /compact instead."
         )
     }))
     return 0

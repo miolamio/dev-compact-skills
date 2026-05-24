@@ -22,4 +22,11 @@ Rules:
    - archive candidates
 3. Show a deletion plan.
 4. Do not delete until the user explicitly confirms.
-5. Never delete `latest-handoff.json`, latest summary, latest prompt, or active session files unless explicitly requested.
+5. Never delete the following without an explicit user request that names them:
+   - `.dev/state/context-state.json` (active threshold/offer state used by hooks);
+   - `.dev/state/index.json`;
+   - `.dev/state/latest-handoff.json`;
+   - `.dev/latest-summary.md` and `.dev/latest-prompt.md` (handoff pointers read on session start);
+   - the most recent file in `.dev/handoffs/summaries/` and `.dev/handoffs/prompts/`;
+   - any active session directory in `.dev/sessions/`;
+   - `.dev/README.md`.
